@@ -449,7 +449,6 @@ const Order = () => {
                     placement: "topRight",
                     duration: 4,
                 });
-                message.success(res?.message || "Customer permanently blocked successfully.");
                 setBlockModalOpen(false);
                 setBlockOrder(null);
                 fetchOrders(filters, pagination.current_page, pagination.per_page);
@@ -460,7 +459,6 @@ const Order = () => {
                     placement: "topRight",
                     duration: 5,
                 });
-                message.error(res?.message || "Failed to block customer.");
             }
         } catch (error) {
             console.error("Error blocking customer:", error);
@@ -471,7 +469,6 @@ const Order = () => {
                 placement: "topRight",
                 duration: 5,
             });
-            message.error(errorMsg);
         } finally {
             setBlocking(false);
         }

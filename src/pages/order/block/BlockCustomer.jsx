@@ -1,10 +1,10 @@
-import { ClearOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, KeyOutlined, PhoneOutlined, ReloadOutlined, SearchOutlined, StopOutlined } from "@ant-design/icons";
-import { Badge, Breadcrumb, Button, Card, Descriptions, Flex, Input, Modal, Select, Space, Table, Tag, Tooltip, Typography, message } from "antd";
+import { ClearOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, KeyOutlined, PhoneOutlined, ReloadOutlined, SearchOutlined, StopOutlined, UnlockOutlined } from "@ant-design/icons";
+import { Badge, Breadcrumb, Button, Card, Descriptions, Flex, Input, Modal, notification, Select, Space, Table, Tag, Tooltip, Typography, message } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useState } from "react";
 import usePermissions from "../../../hooks/usePermissions";
 import useTitle from "../../../hooks/useTitle";
-import { getDatas } from "../../../services/request";
+import { getDatas, patchData } from "../../../services/request";
 
 const { Title, Text } = Typography;
 
@@ -37,6 +37,11 @@ const BlockCustomer = () => {
     // Details Modal State
     const [selectedRecord, setSelectedRecord]         = useState(null);
     const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+
+    // Unblock Modal State
+    const [unblockModalOpen, setUnblockModalOpen]     = useState(false);
+    const [unblockRecord, setUnblockRecord]           = useState(null);
+    const [unblocking, setUnblocking]                 = useState(false);
 
     // Fetch Block Users from API
     const fetchBlockUsers = useCallback(async () => {
@@ -143,6 +148,52 @@ const BlockCustomer = () => {
     const handleViewDetails = (record) => {
         setSelectedRecord(record);
         setIsDetailsModalOpen(true);
+    };
+
+    // Open Unblock Modal
+    const handleOpenUnblockModal = (record) => {
+        setUnblockRecord(record);
+        setUnblockModalOpen(true);
+    };
+
+    // Confirm Unblock
+    const handleConfirmUnblock = async () => {
+        if (!unblockRecord?.id) return;
+        setUnblocking(true);
+        try {
+            const res = await patchData(`/admin/block-user/${unblockRecord.id}/unblock`);
+            if (res?.success) {
+                const cleanMsg = (res?.message || "Customer unblocked successfully.").replace(/^'|'$/g, "");
+                notification.success({
+                    message: "Customer Unblocked",
+                    description: cleanMsg,
+                    placement: "topRight",
+                    duration: 4,
+                });
+                setUnblockModalOpen(false);
+                setUnblockRecord(null);
+                fetchBlockUsers();
+            } else {
+                const errorMsg = (res?.message || "Failed to unblock customer.").replace(/^'|'$/g, "");
+                notification.error({
+                    message: "Unblock Failed",
+                    description: errorMsg,
+                    placement: "topRight",
+                    duration: 5,
+                });
+            }
+        } catch (error) {
+            console.error("Failed to unblock customer:", error);
+            const errorMsg = (error?.response?.data?.message || "An error occurred while unblocking customer.").replace(/^'|'$/g, "");
+            notification.error({
+                message: "Unblock Failed",
+                description: errorMsg,
+                placement: "topRight",
+                duration: 5,
+            });
+        } finally {
+            setUnblocking(false);
+        }
     };
 
     const hasActiveFilters = Boolean(
@@ -302,17 +353,30 @@ const BlockCustomer = () => {
             title: "Action",
             key: "action",
             align: "center",
-            width: 80,
+            width: 100,
             render: (_, record) => (
-                <Tooltip title="View Details">
-                    <Button
-                        type="text"
-                        size="small"
-                        icon={<EyeOutlined />}
-                        onClick={() => handleViewDetails(record)}
-                        style={{ color: "#1677ff" }}
-                    />
-                </Tooltip>
+                <Space size={2}>
+                    <Tooltip title="View Details">
+                        <Button
+                            type="text"
+                            size="small"
+                            icon={<EyeOutlined />}
+                            onClick={() => handleViewDetails(record)}
+                            style={{ color: "#1677ff" }}
+                        />
+                    </Tooltip>
+                    {Boolean(record.is_active) && (
+                        <Tooltip title="Unblock Customer">
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<UnlockOutlined />}
+                                onClick={() => handleOpenUnblockModal(record)}
+                                style={{ color: "#52c41a" }}
+                            />
+                        </Tooltip>
+                    )}
+                </Space>
             ),
         },
     ];
@@ -463,9 +527,24 @@ const BlockCustomer = () => {
                 open={isDetailsModalOpen}
                 onCancel={() => setIsDetailsModalOpen(false)}
                 footer={[
-                    <Button key="close" type="primary" onClick={() => setIsDetailsModalOpen(false)}>
+                    <Button key="close" onClick={() => setIsDetailsModalOpen(false)}>
                         Close
-                    </Button>
+                    </Button>,
+                    Boolean(selectedRecord?.is_active) && (
+                        <Button
+                            key="unblock"
+                            type="primary"
+                            style={{ backgroundColor: "#52c41a", borderColor: "#52c41a" }}
+                            icon={<UnlockOutlined />}
+                            onClick={() => {
+                                const rec = selectedRecord;
+                                setIsDetailsModalOpen(false);
+                                handleOpenUnblockModal(rec);
+                            }}
+                        >
+                            Unblock Customer
+                        </Button>
+                    )
                 ]}
                 width={650}
             >
@@ -521,6 +600,116 @@ const BlockCustomer = () => {
                         </Descriptions.Item>
                     </Descriptions>
                 )}
+            </Modal>
+
+            {/* Sweet Unblock Customer Confirmation Modal */}
+            <Modal
+                open={unblockModalOpen}
+                onCancel={() => {
+                    if (!unblocking) {
+                        setUnblockModalOpen(false);
+                        setUnblockRecord(null);
+                    }
+                }}
+                footer={null}
+                centered
+                closable={!unblocking}
+                width={450}
+                styles={{ body: { padding: "24px 20px 20px" } }}
+            >
+                <div style={{ textAlign: "center" }}>
+                    {/* Circle Icon Badge */}
+                    <div
+                        style={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: "50%",
+                            backgroundColor: "#f6ffed",
+                            border: "2px solid #b7eb8f",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            margin: "0 auto 16px",
+                        }}
+                    >
+                        <UnlockOutlined style={{ fontSize: 30, color: "#52c41a" }} />
+                    </div>
+
+                    <Title level={4} style={{ margin: "0 0 6px", color: "#1f1f1f" }}>
+                        Unblock Customer?
+                    </Title>
+                    <Text type="secondary" style={{ fontSize: 13, display: "block", marginBottom: 20 }}>
+                        Are you sure you want to unblock this customer? This will remove the block and allow new orders again.
+                    </Text>
+
+                    {/* Customer Info Card */}
+                    <div
+                        style={{
+                            background: "#fafafa",
+                            border: "1px solid #f0f0f0",
+                            borderRadius: 10,
+                            padding: "14px 16px",
+                            textAlign: "left",
+                            marginBottom: 24,
+                        }}
+                    >
+                        <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Target Type:</Text>
+                            <Tag color={unblockRecord?.type === "phone" ? "blue" : unblockRecord?.type === "ip" ? "purple" : "cyan"} style={{ textTransform: "capitalize", margin: 0 }}>
+                                {unblockRecord?.type}
+                            </Tag>
+                        </Flex>
+                        <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Target Value:</Text>
+                            <Text strong copyable={{ text: unblockRecord?.phone_number || unblockRecord?.value }} style={{ fontSize: 13, wordBreak: "break-all", maxWidth: 220 }}>
+                                {unblockRecord?.phone_number || unblockRecord?.value || "N/A"}
+                            </Text>
+                        </Flex>
+                        {unblockRecord?.reason && (
+                            <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                                <Text type="secondary" style={{ fontSize: 12 }}>Reason:</Text>
+                                <Text style={{ fontSize: 12, textTransform: "capitalize" }}>
+                                    {unblockRecord.reason.replace(/_/g, " ")}
+                                </Text>
+                            </Flex>
+                        )}
+                        <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Block Type:</Text>
+                            <Tag color={unblockRecord?.block_type === "permanent" ? "error" : "warning"} style={{ margin: 0, textTransform: "capitalize" }}>
+                                {unblockRecord?.block_type}
+                            </Tag>
+                        </Flex>
+                        <Flex justify="space-between" align="center">
+                            <Text type="secondary" style={{ fontSize: 12 }}>Current Status:</Text>
+                            <Badge status="error" text={<Text strong style={{ color: "#cf1322" }}>Active Block</Text>} />
+                        </Flex>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <Flex gap={12} justify="center">
+                        <Button
+                            size="large"
+                            style={{ flex: 1, borderRadius: 8 }}
+                            onClick={() => {
+                                setUnblockModalOpen(false);
+                                setUnblockRecord(null);
+                            }}
+                            disabled={unblocking}
+                        >
+                            No, Cancel
+                        </Button>
+                        <Button
+                            type="primary"
+                            size="large"
+                            style={{ flex: 1, borderRadius: 8, backgroundColor: "#52c41a", borderColor: "#52c41a" }}
+                            icon={<UnlockOutlined />}
+                            loading={unblocking}
+                            onClick={handleConfirmUnblock}
+                        >
+                            Yes, Unblock
+                        </Button>
+                    </Flex>
+                </div>
             </Modal>
         </>
     );
