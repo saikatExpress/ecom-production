@@ -1,4 +1,4 @@
-import { CalendarOutlined, ClearOutlined, DeleteOutlined, DollarOutlined, EditOutlined, EnvironmentOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, HistoryOutlined, InfoCircleOutlined, PhoneOutlined, PlusOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined, ShoppingCartOutlined, WhatsAppOutlined } from "@ant-design/icons";
+import { CalendarOutlined, ClearOutlined, DeleteOutlined, DollarOutlined, EditOutlined, EnvironmentOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, HistoryOutlined, InfoCircleOutlined, PhoneOutlined, PlusOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined, ShoppingCartOutlined, StopOutlined, WhatsAppOutlined } from "@ant-design/icons";
 import { Breadcrumb, Button, Card, Col, DatePicker, Dropdown, Flex, Form, Input, InputNumber, message, Modal, Popconfirm, Popover, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -965,7 +965,7 @@ const Order = () => {
             title: 'Action',
             key: 'action',
             align: 'center',
-            width: 140,
+            width: 150,
             fixed: 'right',
             render: (_, record) => (
                 <Space size={0}>
@@ -994,6 +994,14 @@ const Order = () => {
                             />
                         </Tooltip>
                     )}
+                    <Tooltip title="Block">
+                        <Button
+                            type="text"
+                            size="small"
+                            icon={<StopOutlined />}
+                            style={{ color: '#fa8c16' }}
+                        />
+                    </Tooltip>
                     {hasPermission('order_delete') && (
                         <Popconfirm
                             title="Delete this order?"
