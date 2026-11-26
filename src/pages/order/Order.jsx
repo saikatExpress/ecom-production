@@ -994,14 +994,18 @@ const Order = () => {
                             />
                         </Tooltip>
                     )}
-                    <Tooltip title="Block">
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<StopOutlined />}
-                            style={{ color: '#fa8c16' }}
-                        />
-                    </Tooltip>
+                    
+                    {hasPermission('block_customer_update') && (
+                        <Tooltip title="Block">
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<StopOutlined />}
+                                style={{ color: '#fa8c16' }}
+                            />
+                        </Tooltip>
+                    )}
+                    
                     {hasPermission('order_delete') && (
                         <Popconfirm
                             title="Delete this order?"
