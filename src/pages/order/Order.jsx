@@ -1,5 +1,5 @@
 import { CalendarOutlined, ClearOutlined, DeleteOutlined, DollarOutlined, EditOutlined, EnvironmentOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, HistoryOutlined, InfoCircleOutlined, PhoneOutlined, PlusOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined, ShoppingCartOutlined, StopOutlined, WhatsAppOutlined } from "@ant-design/icons";
-import { Breadcrumb, Button, Card, Col, DatePicker, Dropdown, Flex, Form, Input, InputNumber, message, Modal, Popconfirm, Popover, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from "antd";
+import { Breadcrumb, Button, Card, Col, DatePicker, Dropdown, Flex, Form, Input, InputNumber, message, Modal, notification, Popconfirm, Popover, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CourierHistory from "../../components/order/CourierHistory";
@@ -50,6 +50,9 @@ const Order = () => {
     const [printType, setPrintType]                 = useState(null);
     const [printOrderData, setPrintOrderData]       = useState(null);
     const [selectedRowKeys, setSelectedRowKeys]     = useState([]);
+    const [blockModalOpen, setBlockModalOpen]       = useState(false);
+    const [blockOrder, setBlockOrder]               = useState(null);
+    const [blocking, setBlocking]                   = useState(false);
 
     const [filters, setFilters] = useState({
         search_key         : '',
@@ -430,6 +433,47 @@ const Order = () => {
         } catch (error) {
             console.error(error);
             message.error("Failed to delete note");
+        }
+    };
+
+    // ─── Permanent Block Phone Customer ─────────────────────
+    const handleConfirmBlock = async () => {
+        if (!blockOrder?.id) return;
+        setBlocking(true);
+        try {
+            const res = await postData(`/admin/block-user/${blockOrder.id}/permanent-block-phone`);
+            if (res?.success) {
+                notification.success({
+                    message: "Customer Permanently Blocked",
+                    description: res?.message || "Customer permanently blocked successfully.",
+                    placement: "topRight",
+                    duration: 4,
+                });
+                message.success(res?.message || "Customer permanently blocked successfully.");
+                setBlockModalOpen(false);
+                setBlockOrder(null);
+                fetchOrders(filters, pagination.current_page, pagination.per_page);
+            } else {
+                notification.error({
+                    message: "Block Failed",
+                    description: res?.message || "Failed to block customer.",
+                    placement: "topRight",
+                    duration: 5,
+                });
+                message.error(res?.message || "Failed to block customer.");
+            }
+        } catch (error) {
+            console.error("Error blocking customer:", error);
+            const errorMsg = error?.response?.data?.message || "An error occurred while blocking customer.";
+            notification.error({
+                message: "Block Failed",
+                description: errorMsg,
+                placement: "topRight",
+                duration: 5,
+            });
+            message.error(errorMsg);
+        } finally {
+            setBlocking(false);
         }
     };
 
@@ -996,12 +1040,16 @@ const Order = () => {
                     )}
                     
                     {hasPermission('block_customer_update') && (
-                        <Tooltip title="Block">
+                        <Tooltip title="Block Customer">
                             <Button
                                 type="text"
                                 size="small"
                                 icon={<StopOutlined />}
                                 style={{ color: '#fa8c16' }}
+                                onClick={() => {
+                                    setBlockOrder(record);
+                                    setBlockModalOpen(true);
+                                }}
                             />
                         </Tooltip>
                     )}
@@ -1549,6 +1597,108 @@ const Order = () => {
                             {printType === 'pos' && <PosInvoice order={order} />}
                         </div>
                     ))}
+                </div>
+            </Modal>
+
+            {/* Sweet Permanent Block Confirmation Modal */}
+            <Modal
+                open={blockModalOpen}
+                onCancel={() => {
+                    if (!blocking) {
+                        setBlockModalOpen(false);
+                        setBlockOrder(null);
+                    }
+                }}
+                footer={null}
+                centered
+                closable={!blocking}
+                width={450}
+                styles={{ body: { padding: '24px 20px 20px' } }}
+            >
+                <div style={{ textAlign: 'center' }}>
+                    {/* Circle Icon Badge */}
+                    <div
+                        style={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: '50%',
+                            backgroundColor: '#fff1f0',
+                            border: '2px solid #ffccc7',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            margin: '0 auto 16px',
+                        }}
+                    >
+                        <StopOutlined style={{ fontSize: 30, color: '#ff4d4f' }} />
+                    </div>
+
+                    <Title level={4} style={{ margin: '0 0 6px', color: '#1f1f1f' }}>
+                        Block Customer Permanently?
+                    </Title>
+                    <Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 20 }}>
+                        Are you sure you want to permanently block this customer's phone number? This action will restrict new orders from this phone number.
+                    </Text>
+
+                    {/* Order & Customer Details Card */}
+                    <div
+                        style={{
+                            background: '#fafafa',
+                            border: '1px solid #f0f0f0',
+                            borderRadius: 10,
+                            padding: '14px 16px',
+                            textAlign: 'left',
+                            marginBottom: 24,
+                        }}
+                    >
+                        <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Customer Name:</Text>
+                            <Text strong style={{ fontSize: 13 }}>{blockOrder?.customer_name || 'N/A'}</Text>
+                        </Flex>
+                        <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Phone Number:</Text>
+                            <Text strong copyable={{ text: blockOrder?.phone_number }} style={{ color: '#ff4d4f', fontSize: 13 }}>
+                                <PhoneOutlined style={{ marginRight: 4 }} />
+                                {blockOrder?.phone_number || 'N/A'}
+                            </Text>
+                        </Flex>
+                        <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Invoice No:</Text>
+                            <Text strong style={{ color: '#1677ff', fontSize: 13 }}>#{blockOrder?.invoice_number}</Text>
+                        </Flex>
+                        <Flex justify="space-between" align="center">
+                            <Text type="secondary" style={{ fontSize: 12 }}>Action Type:</Text>
+                            <Tag color="error" style={{ margin: 0, fontWeight: 600 }}>
+                                Permanent Phone Block
+                            </Tag>
+                        </Flex>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <Flex gap={12} justify="center">
+                        <Button
+                            size="large"
+                            style={{ flex: 1, borderRadius: 8 }}
+                            onClick={() => {
+                                setBlockModalOpen(false);
+                                setBlockOrder(null);
+                            }}
+                            disabled={blocking}
+                        >
+                            No, Cancel
+                        </Button>
+                        <Button
+                            type="primary"
+                            danger
+                            size="large"
+                            style={{ flex: 1, borderRadius: 8 }}
+                            icon={<StopOutlined />}
+                            loading={blocking}
+                            onClick={handleConfirmBlock}
+                        >
+                            Yes, Block
+                        </Button>
+                    </Flex>
                 </div>
             </Modal>
             <style>{`
