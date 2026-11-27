@@ -62,6 +62,7 @@ import EditDeliveryGateway from "../pages/order/delivery-gateway/EditDeliveryGat
 import District from "../pages/order/district/District";
 import EditOrder from "../pages/order/EditOrder";
 import FraudChecker from "../pages/order/fraud-check/FraudChecker";
+import IncompleteOrder from "../pages/order/incomplete/IncompleteOrder";
 import Order from "../pages/order/Order";
 import OrderGuard from "../pages/order/order-guard/OrderGuard";
 import AddOrderSource from "../pages/order/order-source/AddOrderSource";
@@ -328,6 +329,12 @@ export default function AppRoutes() {
                         <Route path="/orders" element={
                             <PermissionRoute permission="order_read">
                                 <Order/>
+                            </PermissionRoute>
+                        }/>
+
+                        <Route path="/incomplete-orders" element={
+                            <PermissionRoute permission="order_read">
+                                <IncompleteOrder/>
                             </PermissionRoute>
                         }/>
 

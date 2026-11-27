@@ -1,4 +1,4 @@
-import { ApiOutlined, AppstoreOutlined, BranchesOutlined, ControlOutlined, CreditCardOutlined, DashboardOutlined, DropboxOutlined, EnvironmentOutlined, InfoCircleOutlined, LayoutOutlined, PictureOutlined, PlusCircleOutlined, ProductOutlined, ProfileOutlined, RobotOutlined, RocketOutlined, SafetyOutlined, SendOutlined, SettingOutlined, ShoppingCartOutlined, SlidersOutlined, StopOutlined, TagsOutlined, TeamOutlined, ThunderboltOutlined, TruckOutlined, UnorderedListOutlined, UserOutlined, WarningOutlined } from "@ant-design/icons";
+import { ApiOutlined, AppstoreOutlined, BranchesOutlined, ClockCircleOutlined, ControlOutlined, CreditCardOutlined, DashboardOutlined, DropboxOutlined, EnvironmentOutlined, InfoCircleOutlined, LayoutOutlined, PictureOutlined, PlusCircleOutlined, ProductOutlined, ProfileOutlined, RobotOutlined, RocketOutlined, SafetyOutlined, SendOutlined, SettingOutlined, ShoppingCartOutlined, SlidersOutlined, StopOutlined, TagsOutlined, TeamOutlined, ThunderboltOutlined, TruckOutlined, UnorderedListOutlined, UserOutlined, WarningOutlined } from "@ant-design/icons";
 
 import { Drawer, Menu } from "antd";
 import { useEffect, useState } from "react";
@@ -112,6 +112,12 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }) {
                     key       : "orders",
                     icon      : <UnorderedListOutlined />,
                     label     : t("Order List"),
+                    permission: "order_read"
+                },
+                {
+                    key       : "incomplete-orders",
+                    icon      : <ClockCircleOutlined />,
+                    label     : t("Incomplete Order"),
                     permission: "order_read"
                 },
                 {
