@@ -1,9 +1,9 @@
-import { PlusOutlined, SettingOutlined, UploadOutlined } from "@ant-design/icons";
-import { Breadcrumb, Button, Card, Flex, message, Modal, Table, Tag, Typography, Form, Select, Input, Switch, InputNumber, ColorPicker, Upload } from "antd";
-import { useEffect, useState } from "react";
+import { ClearOutlined, DeleteOutlined, FilterOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, UploadOutlined } from "@ant-design/icons";
+import { Breadcrumb, Button, Card, Flex, message, Modal, Table, Tag, Typography, Form, Select, Input, Switch, InputNumber, ColorPicker, Upload, Space, Popconfirm, Tooltip } from "antd";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import useTitle from "../../hooks/useTitle";
-import { getDatas, postData } from "../../services/request";
+import { deleteData, getDatas, postData } from "../../services/request";
 import { fetchAllSettings } from "../../features/setting/settingThunk";
 
 const { Title, Text } = Typography;
@@ -43,14 +43,38 @@ const AllSetting = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [pagination, setPagination] = useState({ current: 1, pageSize: 20 });
 
+    // Filter states
+    const [selectedGroup, setSelectedGroup] = useState(undefined);
+    const [searchKey, setSearchKey]         = useState("");
+
+    // Dynamic group options combined with static group options
+    const allGroupOptions = useMemo(() => {
+        const existingValues = new Set(groupOptions.map((g) => g.value));
+        const dynamicGroups = [];
+        settings.forEach((s) => {
+            if (s.group_name && !existingValues.has(s.group_name)) {
+                existingValues.add(s.group_name);
+                dynamicGroups.push({
+                    label: s.group_name.replace(/[-_]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+                    value: s.group_name,
+                });
+            }
+        });
+        return [...groupOptions, ...dynamicGroups];
+    }, [settings]);
+
     const handleTableChange = (newPagination) => {
         setPagination(newPagination);
     };
 
-    const fetchSettings = async () => {
+    const fetchSettings = async (group = selectedGroup, search = searchKey) => {
         setLoading(true);
         try {
-            const res = await getDatas("/admin/setting");
+            const params = {};
+            if (group) params.group_name = group;
+            if (search && search.trim()) params.search_key = search.trim();
+
+            const res = await getDatas("/admin/setting", params);
             if (res?.success && res?.data) {
                 // Flatten the grouped data into a single array
                 const flattened = [];
@@ -61,6 +85,19 @@ const AllSetting = () => {
                     }
                 });
                 setSettings(flattened);
+            } else if (Array.isArray(res?.data)) {
+                setSettings(res.data);
+            } else if (res?.data && typeof res.data === 'object') {
+                const flattened = [];
+                Object.keys(res.data).forEach((groupName) => {
+                    const groupItems = res.data[groupName];
+                    if (Array.isArray(groupItems)) {
+                        flattened.push(...groupItems);
+                    }
+                });
+                setSettings(flattened);
+            } else {
+                setSettings([]);
             }
         } catch (error) {
             console.error("Failed to fetch settings:", error);
@@ -73,6 +110,29 @@ const AllSetting = () => {
     useEffect(() => {
         fetchSettings();
     }, []);
+
+    const handleGroupChange = (value) => {
+        setSelectedGroup(value);
+        setPagination((prev) => ({ ...prev, current: 1 }));
+        fetchSettings(value, searchKey);
+    };
+
+    const handleSearch = (value) => {
+        setSearchKey(value);
+        setPagination((prev) => ({ ...prev, current: 1 }));
+        fetchSettings(selectedGroup, value);
+    };
+
+    const handleReset = () => {
+        setSelectedGroup(undefined);
+        setSearchKey("");
+        setPagination((prev) => ({ ...prev, current: 1 }));
+        fetchSettings(undefined, "");
+    };
+
+    const handleRefresh = () => {
+        fetchSettings(selectedGroup, searchKey);
+    };
 
     const onFinish = async (values) => {
         setSubmitting(true);
@@ -98,7 +158,7 @@ const AllSetting = () => {
                 message.success('Setting created successfully!');
                 setIsModalOpen(false);
                 form.resetFields();
-                fetchSettings();
+                fetchSettings(selectedGroup, searchKey);
                 dispatch(fetchAllSettings());
             } else {
                 message.error(res?.message || 'Failed to create setting');
@@ -108,6 +168,22 @@ const AllSetting = () => {
             message.error('An error occurred while saving.');
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleDelete = async (id) => {
+        try {
+            const res = await deleteData(`/admin/setting/${id}`);
+            if (res?.success) {
+                message.success(res?.message || 'Setting deleted successfully!');
+                fetchSettings(selectedGroup, searchKey);
+                dispatch(fetchAllSettings());
+            } else {
+                message.error(res?.message || 'Failed to delete setting');
+            }
+        } catch (error) {
+            console.error("Delete setting error:", error);
+            message.error(error?.response?.data?.message || 'An error occurred while deleting setting');
         }
     };
 
@@ -170,6 +246,31 @@ const AllSetting = () => {
                 );
             }
         },
+        {
+            title: 'Action',
+            key: 'action',
+            align: 'center',
+            width: 80,
+            render: (_, record) => (
+                <Popconfirm
+                    title="Delete Setting"
+                    description={`Are you sure you want to delete "${record.label || record.setting_key}"?`}
+                    onConfirm={() => handleDelete(record.id)}
+                    okText="Yes, Delete"
+                    cancelText="Cancel"
+                    okButtonProps={{ danger: true }}
+                >
+                    <Tooltip title="Delete">
+                        <Button 
+                            type="text" 
+                            size="small" 
+                            danger 
+                            icon={<DeleteOutlined />} 
+                        />
+                    </Tooltip>
+                </Popconfirm>
+            ),
+        },
     ];
 
     return (
@@ -215,6 +316,55 @@ const AllSetting = () => {
             </div>
 
             <Card bordered={false} style={{ borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+                {/* Search & Filter Toolbar */}
+                <Card
+                    type="inner"
+                    title={
+                        <Space>
+                            <FilterOutlined />
+                            <span>Filters & Search</span>
+                        </Space>
+                    }
+                    style={{ marginBottom: 16, backgroundColor: "#fafafa" }}
+                    styles={{ body: { padding: "16px" } }}
+                >
+                    <Flex wrap="wrap" gap="small" align="center" justify="space-between">
+                        <Space wrap gap="small">
+                            {/* Filter by Group */}
+                            <Select
+                                placeholder="Filter by Group"
+                                allowClear
+                                style={{ width: 190 }}
+                                value={selectedGroup}
+                                onChange={handleGroupChange}
+                                options={allGroupOptions}
+                            />
+
+                            {/* Search by Key or Label */}
+                            <Input.Search
+                                placeholder="Search key or label..."
+                                allowClear
+                                enterButton={<SearchOutlined />}
+                                style={{ width: 260 }}
+                                value={searchKey}
+                                onChange={(e) => setSearchKey(e.target.value)}
+                                onSearch={handleSearch}
+                            />
+
+                            {/* Reset Button */}
+                            {(selectedGroup || searchKey) && (
+                                <Button icon={<ClearOutlined />} onClick={handleReset}>
+                                    Reset
+                                </Button>
+                            )}
+                        </Space>
+
+                        <Button icon={<ReloadOutlined />} onClick={handleRefresh} loading={loading}>
+                            Refresh
+                        </Button>
+                    </Flex>
+                </Card>
+
                 <Table 
                     columns={columns} 
                     dataSource={settings} 
