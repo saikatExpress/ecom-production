@@ -1,5 +1,5 @@
 import { SaveOutlined, ShoppingOutlined } from "@ant-design/icons";
-import { Breadcrumb, Button, Card, Col, Flex, Input, InputNumber, List, Row, Skeleton, Switch, Typography, message } from "antd";
+import { Breadcrumb, Button, Card, Col, Flex, Input, InputNumber, List, Row, Select, Skeleton, Switch, Typography, message } from "antd";
 import { useEffect, useState } from "react";
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -7,6 +7,7 @@ import useTitle from "../../hooks/useTitle";
 import { getDatas, putData } from "../../services/request";
 import { useDispatch } from "react-redux";
 import { fetchAllSettings } from "../../features/setting/settingThunk";
+import { normalizeSettingOptions } from "../../utils/settingUtils";
 
 const { Title, Text } = Typography;
 
@@ -69,6 +70,18 @@ const ProductSettingItem = ({ setting, onUpdate, isUpdating }) => {
                         value={value} 
                         onChange={(val) => setValue(val)} 
                         placeholder={`Enter ${setting.label}`}
+                    />
+                );
+            case 'dropdown':
+            case 'select':
+                return (
+                    <Select
+                        size="large"
+                        value={value}
+                        onChange={(val) => setValue(val)}
+                        placeholder={`Select ${setting.label}`}
+                        style={{ width: '100%', borderRadius: 8 }}
+                        options={normalizeSettingOptions(setting.options)}
                     />
                 );
             case 'textarea':

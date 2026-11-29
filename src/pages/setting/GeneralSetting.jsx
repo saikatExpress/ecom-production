@@ -1,5 +1,5 @@
 import { SaveOutlined, SettingOutlined } from "@ant-design/icons";
-import { Breadcrumb, Button, Card, Col, Flex, Form, Input, InputNumber, List, Row, Skeleton, Switch, Typography, message } from "antd";
+import { Breadcrumb, Button, Card, Col, Flex, Form, Input, InputNumber, List, Row, Select, Skeleton, Switch, Typography, message } from "antd";
 import { useEffect, useState } from "react";
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -7,6 +7,7 @@ import useTitle from "../../hooks/useTitle";
 import { getDatas, putData } from "../../services/request";
 import { useDispatch } from "react-redux";
 import { fetchAllSettings } from "../../features/setting/settingThunk";
+import { normalizeSettingOptions } from "../../utils/settingUtils";
 
 const { Title, Text } = Typography;
 
@@ -108,6 +109,16 @@ const GeneralSetting = () => {
         switch (setting.type) {
             case "boolean":
                 return <Switch />;
+            case "dropdown":
+            case "select":
+                return (
+                    <Select
+                        size="large"
+                        placeholder={`Select ${setting.label}`}
+                        options={normalizeSettingOptions(setting.options)}
+                        style={{ width: '100%' }}
+                    />
+                );
             case "textarea":
                 return <ReactQuill theme="snow" placeholder={`Enter ${setting.label}`} style={{ backgroundColor: '#fff', borderRadius: 8 }} />;
             case "number":

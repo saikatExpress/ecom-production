@@ -5,6 +5,7 @@ import useTitle from "../../hooks/useTitle";
 import { getDatas, putData } from "../../services/request";
 import { useDispatch } from "react-redux";
 import { fetchAllSettings } from "../../features/setting/settingThunk";
+import { normalizeSettingOptions } from "../../utils/settingUtils";
 
 const { Title, Text } = Typography;
 
@@ -70,9 +71,9 @@ const ThemeSettingItem = ({ setting, onUpdate, isUpdating }) => {
                         />
                     </Flex>
                 );
-            case 'select':
-                // Provide some basic layout style options since none are strictly given in the payload
-                const options = [
+            case 'dropdown':
+            case 'select': {
+                const fallbackOptions = [
                     { label: 'Style 1', value: 'style_1' },
                     { label: 'Style 2', value: 'style_2' },
                     { label: 'Style 3', value: 'style_3' },
@@ -83,10 +84,12 @@ const ThemeSettingItem = ({ setting, onUpdate, isUpdating }) => {
                         size="large" 
                         value={value} 
                         onChange={(val) => setValue(val)} 
+                        placeholder={`Select ${setting.label}`}
                         style={{ width: '100%', borderRadius: 8 }}
-                        options={options}
+                        options={normalizeSettingOptions(setting.options, fallbackOptions)}
                     />
                 );
+            }
             default:
                 return (
                     <Input 
