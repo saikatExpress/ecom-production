@@ -1,5 +1,5 @@
 import { SaveOutlined, SettingOutlined } from "@ant-design/icons";
-import { Breadcrumb, Button, Card, Col, Flex, Form, Input, InputNumber, List, Row, Skeleton, Typography, message } from "antd";
+import { Breadcrumb, Button, Card, Col, Flex, Form, Input, InputNumber, List, Row, Skeleton, Switch, Typography, message } from "antd";
 import { useEffect, useState } from "react";
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -51,7 +51,15 @@ const GeneralSetting = () => {
                     setSettings(res.data.general);
                     const initialValues = {};
                     res.data.general.forEach(item => {
-                        initialValues[item.setting_key] = item.value;
+                        if (item.type === "boolean") {
+                            initialValues[item.setting_key] =
+                                item.value === "true" ||
+                                item.value === "1" ||
+                                item.value === 1 ||
+                                item.value === true;
+                        } else {
+                            initialValues[item.setting_key] = item.value;
+                        }
                     });
                     form.setFieldsValue(initialValues);
                 }
@@ -75,7 +83,7 @@ const GeneralSetting = () => {
                 setting_key: setting.setting_key,
                 label: setting.label,
                 type: setting.type,
-                value: value[setting.setting_key]
+                value: setting.type === "boolean" ? Boolean(value[setting.setting_key]) : value[setting.setting_key]
             };
 
             const res = await putData(`/admin/setting/${setting.id}`, payload); 
@@ -98,6 +106,8 @@ const GeneralSetting = () => {
 
     const renderField = (setting) => {
         switch (setting.type) {
+            case "boolean":
+                return <Switch />;
             case "textarea":
                 return <ReactQuill theme="snow" placeholder={`Enter ${setting.label}`} style={{ backgroundColor: '#fff', borderRadius: 8 }} />;
             case "number":
@@ -159,11 +169,18 @@ const GeneralSetting = () => {
                                         <Col xs={24} md={12}>
                                             <Form.Item
                                                 name={setting.setting_key}
+                                                valuePropName={setting.type === "boolean" ? "checked" : "value"}
                                                 style={{ margin: 0 }}
-                                                rules={[
-                                                    { required: true, message: `Please enter ${setting.label}` },
-                                                    ...(setting.type === 'email' ? [{ type: 'email', message: 'Please enter a valid email' }] : [])
-                                                ]}
+                                                rules={
+                                                    setting.type === "boolean"
+                                                        ? []
+                                                        : [
+                                                              { required: true, message: `Please enter ${setting.label}` },
+                                                              ...(setting.type === 'email'
+                                                                  ? [{ type: 'email', message: 'Please enter a valid email' }]
+                                                                  : [])
+                                                          ]
+                                                }
                                             >
                                                 {renderField(setting)}
                                             </Form.Item>

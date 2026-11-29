@@ -149,6 +149,8 @@ const AllSetting = () => {
                 let finalValue = values.value;
                 if (values.type === 'color' && typeof finalValue === 'object') {
                     finalValue = finalValue.toHexString();
+                } else if (values.type === 'boolean') {
+                    finalValue = values.value ? 1 : 0;
                 }
                 payload = { ...values, value: finalValue };
             }
@@ -400,7 +402,11 @@ const AllSetting = () => {
                     </Form.Item>
                     
                     <Form.Item name="type" label="Type" rules={[{ required: true, message: 'Please select type' }]}>
-                        <Select options={typeOptions} placeholder="Select Type" />
+                        <Select
+                            options={typeOptions}
+                            placeholder="Select Type"
+                            onChange={(val) => form.setFieldsValue({ value: val === 'boolean' ? false : undefined })}
+                        />
                     </Form.Item>
                     
                     {selectedType && (
@@ -409,7 +415,7 @@ const AllSetting = () => {
                             label="Value" 
                             valuePropName={selectedType === 'boolean' ? 'checked' : 'value'}
                             getValueFromEvent={selectedType === 'image' ? (e) => e : undefined}
-                            rules={[{ required: true, message: 'Please provide a value' }]}
+                            rules={selectedType === 'boolean' ? [] : [{ required: true, message: 'Please provide a value' }]}
                         >
                             {selectedType === 'string' || selectedType === 'url' || selectedType === 'select' ? <Input placeholder="Enter value" /> :
                              selectedType === 'textarea' ? <Input.TextArea rows={3} placeholder="Enter value" /> :
