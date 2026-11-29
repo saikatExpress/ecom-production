@@ -100,8 +100,10 @@ import OrderReport from "../pages/report/OrderReport";
 import ProductReport from "../pages/report/ProductReport";
 import AllSetting from "../pages/setting/AllSetting";
 import GeneralSetting from "../pages/setting/GeneralSetting";
+import HeaderSetting from "../pages/setting/HeaderSetting";
 import LogoSetting from "../pages/setting/LogoSetting";
 import ProductSetting from "../pages/setting/ProductSetting";
+import SeoSetting from "../pages/setting/SeoSetting";
 import ThemeSetting from "../pages/setting/ThemeSetting";
 import AddEmployee from "../pages/user/employee/AddEmployee";
 import EditEmployee from "../pages/user/employee/EditEmployee";
@@ -774,6 +776,12 @@ export default function AppRoutes() {
                             </PermissionRoute>
                         }/>
 
+                        <Route path="/settings/header-footer" element={
+                            <PermissionRoute permission="setting_read">
+                                <HeaderSetting/>
+                            </PermissionRoute>
+                        }/>
+
                         <Route path="/settings/logo" element={
                             <PermissionRoute permission="setting_read">
                                 <LogoSetting/>
@@ -785,9 +793,16 @@ export default function AppRoutes() {
                                 <ProductSetting/>
                             </PermissionRoute>
                         }/>
+
                         <Route path="/settings/theme" element={
                             <PermissionRoute permission="setting_read">
                                 <ThemeSetting/>
+                            </PermissionRoute>
+                        }/>
+
+                        <Route path="/settings/seo" element={
+                            <PermissionRoute permission="setting_read">
+                                <SeoSetting/>
                             </PermissionRoute>
                         }/>
                         {/* Setting Menu */}

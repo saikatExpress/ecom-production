@@ -430,12 +430,6 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }) {
                     permission: "setting_read"
                 },
                 {
-                    key       : "settings/top-header",
-                    icon      : <LayoutOutlined />,
-                    label     : t("Top Header Setting"),
-                    permission: "setting_read"
-                },
-                {
                     key       : "settings/header-footer",
                     icon      : <LayoutOutlined />,
                     label     : t("Header & Footer Setting"),
@@ -451,6 +445,12 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }) {
                     key       : "settings/checkout",
                     icon      : <ShoppingCartOutlined />,
                     label     : t("CheckOut Setting"),
+                    permission: "setting_read"
+                },
+                {
+                    key       : "settings/seo",
+                    icon      : <ShoppingCartOutlined />,
+                    label     : t("Seo Setting"),
                     permission: "setting_read"
                 }
             ]

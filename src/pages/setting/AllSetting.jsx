@@ -16,7 +16,6 @@ const groupOptions = [
     { label: 'Logo', value: 'logo' },
     { label: 'Theme', value: 'theme' },
     { label: 'Product', value: 'product' },
-    { label: 'Top Header', value: 'top_header' },
     { label: 'Header & Footer', value: 'header-footer' },
     { label: 'Checkout', value: 'checkout' },
     { label: 'Seo', value: 'seo' }
