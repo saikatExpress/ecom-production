@@ -1,4 +1,4 @@
-/* Login.css */
+/* Legacy .login-* styles preserved for ForgotPassword.jsx */
 .login-page {
   min-height: 100vh;
   display: flex;
@@ -141,7 +141,6 @@
   margin-top: 5px;
 }
 
-/* Animation */
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -153,7 +152,6 @@
   }
 }
 
-/* Responsive */
 @media (max-width: 480px) {
   .login-card {
     padding: 30px 20px;
@@ -161,5 +159,692 @@
 
   .login-header h1 {
     font-size: 20px;
+  }
+}
+
+/* ==========================================================================
+   Modern E-Commerce ERP Admin Portal Login (.ecom-auth-*)
+   ========================================================================== */
+.ecom-auth-page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  background: radial-gradient(circle at 15% 15%, #172554 0%, #090d1a 48%, #050811 100%);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Crisp Architectural Grid Overlay */
+.ecom-auth-grid-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9) 25%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9) 25%, transparent 80%);
+}
+
+/* Ambient Floating Orbs */
+.ecom-auth-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.45;
+  animation: ecom-orb-float 14s ease-in-out infinite;
+}
+
+.ecom-auth-orb--primary {
+  width: 420px;
+  height: 420px;
+  top: -110px;
+  left: -80px;
+  background: radial-gradient(circle, #4f46e5 0%, rgba(79, 70, 229, 0) 70%);
+}
+
+.ecom-auth-orb--accent {
+  width: 380px;
+  height: 380px;
+  right: -90px;
+  bottom: -100px;
+  background: radial-gradient(circle, #06b6d4 0%, rgba(6, 182, 212, 0) 70%);
+  animation-delay: -7s;
+}
+
+@keyframes ecom-orb-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -20px, 0) scale(1.07);
+  }
+}
+
+/* Split Layout Container */
+.ecom-auth-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1080px;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow:
+    0 32px 90px -20px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  animation: ecom-shell-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ecom-shell-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Left Showcase Panel */
+.ecom-auth-showcase {
+  position: relative;
+  padding: 42px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(99, 102, 241, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 12% 88%, rgba(6, 182, 212, 0.18) 0%, transparent 45%),
+    linear-gradient(160deg, rgba(15, 23, 42, 0.94) 0%, rgba(17, 24, 39, 0.96) 100%);
+  color: #f8fafc;
+}
+
+.ecom-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ecom-auth-brand-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.65);
+  flex-shrink: 0;
+}
+
+.ecom-auth-brand-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.ecom-auth-brand-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.ecom-auth-hero h2 {
+  margin: 0 0 14px;
+  font-size: 31px;
+  font-weight: 750;
+  line-height: 1.22;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+}
+
+.ecom-auth-hero-gradient {
+  background: linear-gradient(95deg, #818cf8 0%, #38bdf8 55%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ecom-auth-hero p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #94a3b8;
+  max-width: 440px;
+}
+
+/* Interactive Command Preview Card */
+.ecom-preview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ecom-preview-card {
+  border-radius: 16px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+}
+
+.ecom-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.ecom-preview-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ecom-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+.ecom-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  animation: ecom-pulse-ring 1.8s infinite;
+}
+
+@keyframes ecom-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+/* Order Pipeline Strip */
+.ecom-pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ecom-pipeline-step {
+  padding: 9px 8px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  text-align: center;
+}
+
+.ecom-pipeline-step span {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.ecom-pipeline-bar {
+  height: 3px;
+  border-radius: 99px;
+  margin-top: 6px;
+}
+
+.ecom-sparkline-wrap {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ecom-sparkline-meta {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.ecom-sparkline-meta strong {
+  display: block;
+  color: #f1f5f9;
+  font-size: 13px;
+}
+
+.ecom-feature-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ecom-feature-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.ecom-feature-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.ecom-feature-text strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.ecom-feature-text span {
+  display: block;
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 1px;
+}
+
+.ecom-showcase-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.ecom-showcase-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Right Auth Form Panel */
+.ecom-auth-panel {
+  background: #ffffff;
+  padding: 44px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ecom-auth-mobile-brand {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ecom-auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4338ca;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  margin-bottom: 16px;
+}
+
+.ecom-auth-heading {
+  margin-bottom: 24px;
+}
+
+.ecom-auth-heading h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: #0f172a;
+}
+
+.ecom-auth-heading p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.ecom-auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.ecom-auth-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.ecom-auth-forgot-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4f46e5;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.ecom-auth-forgot-link:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
+.ecom-auth-panel .ant-form-item {
+  margin-bottom: 18px;
+}
+
+.ecom-auth-panel .ant-input-affix-wrapper {
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  padding: 6px 14px;
+  background: #f8fafc;
+  transition: all 0.2s ease;
+}
+
+.ecom-auth-panel .ant-input-affix-wrapper:hover {
+  border-color: #6366f1;
+  background: #ffffff;
+}
+
+.ecom-auth-panel .ant-input-affix-wrapper-focused,
+.ecom-auth-panel .ant-input-affix-wrapper:focus-within {
+  border-color: #4f46e5;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+}
+
+.ecom-auth-panel .ant-input-affix-wrapper-status-error {
+  background: #fffafa;
+}
+
+.ecom-auth-panel .ant-input {
+  font-size: 14.5px;
+  background: transparent;
+}
+
+.ecom-auth-panel .ant-input-prefix {
+  color: #64748b;
+  margin-right: 10px;
+  font-size: 16px;
+}
+
+.ecom-mode-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  line-height: 1.5;
+  user-select: none;
+}
+
+.ecom-mode-chip--phone {
+  color: #0369a1;
+  background: #e0f2fe;
+}
+
+.ecom-mode-chip--email {
+  color: #4338ca;
+  background: #e0e7ff;
+}
+
+.ecom-auth-submit-btn.ant-btn {
+  height: 48px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #2563eb 100%);
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.6);
+  transition: all 0.25s ease;
+}
+
+.ecom-auth-submit-btn.ant-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -8px rgba(79, 70, 229, 0.72);
+  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 55%, #1d4ed8 100%);
+}
+
+.ecom-auth-submit-btn.ant-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ecom-auth-secondary-btn.ant-btn {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ecom-auth-security-note {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+/* OTP Step Styling */
+.ecom-otp-icon-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%);
+  border: 1px solid #c7d2fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  font-size: 26px;
+  color: #4f46e5;
+}
+
+.ecom-otp-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.ecom-otp-form-item .ant-form-item-control-input-content {
+  display: flex;
+  justify-content: center;
+}
+
+.ecom-otp-form-item .ant-otp {
+  gap: 8px;
+}
+
+.ecom-otp-form-item .ant-otp-input {
+  width: 46px;
+  height: 50px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.ecom-otp-form-item .ant-otp-input:focus {
+  border-color: #4f46e5;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+}
+
+.ecom-otp-form-item .ant-form-item-explain-error {
+  text-align: center;
+  margin-top: 8px;
+}
+
+.ecom-auth-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 13.5px;
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 6px 10px;
+  transition: color 0.2s ease;
+}
+
+.ecom-auth-back-btn:hover {
+  color: #4f46e5;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Laptop, Tablet, Mobile, Narrow Screens)
+   ========================================================================== */
+@media (max-width: 1099px) {
+  .ecom-auth-showcase {
+    padding: 34px 30px;
+  }
+
+  .ecom-auth-panel {
+    padding: 36px 32px;
+  }
+
+  .ecom-auth-hero h2 {
+    font-size: 27px;
+  }
+}
+
+@media (max-width: 991px) {
+  .ecom-auth-shell {
+    max-width: 460px;
+    grid-template-columns: 1fr;
+    border-radius: 20px;
+  }
+
+  .ecom-auth-showcase {
+    display: none;
+  }
+
+  .ecom-auth-mobile-brand {
+    display: flex;
+  }
+
+  .ecom-auth-badge {
+    align-self: center;
+  }
+
+  .ecom-auth-heading {
+    text-align: center;
+  }
+
+  .ecom-otp-icon-badge {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 575px) {
+  .ecom-auth-page {
+    padding: 16px 12px;
+  }
+
+  .ecom-auth-panel {
+    padding: 28px 20px;
+  }
+
+  .ecom-auth-heading h1 {
+    font-size: 22px;
+  }
+
+  .ecom-auth-heading p {
+    font-size: 13px;
+  }
+
+  .ecom-otp-form-item .ant-otp {
+    gap: 6px;
+  }
+
+  .ecom-otp-form-item .ant-otp-input {
+    width: 40px;
+    height: 46px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 375px) {
+  .ecom-auth-panel {
+    padding: 24px 16px;
+  }
+
+  .ecom-otp-form-item .ant-otp {
+    gap: 4px;
+  }
+
+  .ecom-otp-form-item .ant-otp-input {
+    width: 36px;
+    height: 42px;
+    font-size: 15px;
   }
 }

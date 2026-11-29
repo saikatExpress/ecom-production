@@ -35,21 +35,5 @@
     "@vitejs/plugin-react": "^6.0.3",
     "oxlint": "^1.71.0",
     "vite": "^8.1.1"
-  },
-    {
-      "compilerOptions": {
-          "target": "ES2022",
-          "module": "ESNext",
-          "moduleResolution": "Bundler",
-          "allowJs": true,
-          "checkJs": false,
-          "jsx": "react-jsx",
-          "baseUrl": ".",
-          "paths": {
-              "@/*": ["src/*"]
-          }
-      },
-      "include": ["src"],
-      "exclude": ["node_modules", "dist"]
-  },
+  }
 }
