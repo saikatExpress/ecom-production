@@ -1,9 +1,10 @@
-import { CalendarOutlined, CheckCircleOutlined, ClearOutlined, ClockCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, EnvironmentOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, PauseCircleOutlined, PhoneOutlined, ReloadOutlined, RetweetOutlined, SearchOutlined, ShoppingCartOutlined, WhatsAppOutlined } from "@ant-design/icons";
-import { Badge, Breadcrumb, Button, Card, Col, DatePicker, Descriptions, Divider, Flex, Form, Input, Modal, Popconfirm, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography, message } from "antd";
+import { CalendarOutlined, CheckCircleOutlined, ClearOutlined, ClockCircleOutlined, CloseCircleOutlined, DeleteOutlined, DownOutlined, EditOutlined, EnvironmentOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, PauseCircleOutlined, PhoneOutlined, ReloadOutlined, RetweetOutlined, SearchOutlined, ShoppingCartOutlined, WhatsAppOutlined } from "@ant-design/icons";
+import { Badge, Breadcrumb, Button, Card, Col, DatePicker, Descriptions, Divider, Dropdown, Flex, Form, Input, Modal, Popconfirm, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography, message, notification } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useState } from "react";
+import DeleteAlert from "../../../components/common/DeleteAlert";
 import useTitle from "../../../hooks/useTitle";
-import { deleteData, getDatas, postData, putData } from "../../../services/request";
+import { deleteData, getDatas, patchData, postData, putData } from "../../../services/request";
 
 const { Title, Text } = Typography;
 
@@ -58,6 +59,10 @@ const IncompleteOrder = () => {
     const [editingOrder, setEditingOrder]       = useState(null);
     const [editSubmitting, setEditSubmitting]   = useState(false);
     const [editForm]                            = Form.useForm();
+
+    // Row Selection State
+    const [selectedRowKeys, setSelectedRowKeys] = useState([]);
+    const [bulkUpdating, setBulkUpdating]       = useState(false);
 
     // Fetch Filter Dropdowns
     useEffect(() => {
@@ -161,6 +166,7 @@ const IncompleteOrder = () => {
     // Tab Change
     const handleTabChange = (key) => {
         setActiveTab(key);
+        setSelectedRowKeys([]);
         setPagination((prev) => ({ ...prev, current: 1 }));
     };
 
@@ -194,6 +200,7 @@ const IncompleteOrder = () => {
 
     const handleResetFilters = () => {
         setSearchInput("");
+        setSelectedRowKeys([]);
         setFilters({
             search: "",
             customer_type_id: undefined,
@@ -278,14 +285,113 @@ const IncompleteOrder = () => {
         try {
             const res = await deleteData(`/admin/incomplete-order/${id}`);
             if (res?.success) {
-                message.success(res?.message || "Incomplete order deleted successfully!");
-                fetchIncompleteOrders();
+                setSelectedRowKeys((prev) => prev.filter((key) => key !== id));
+                notification.success({
+                    title: "Incomplete Order Deleted",
+                    description: res?.message || "Incomplete order deleted successfully!",
+                    placement: "topRight",
+                    duration: 4,
+                });
+                if (orders.length === 1 && pagination.current > 1) {
+                    setPagination((prev) => ({ ...prev, current: prev.current - 1 }));
+                } else {
+                    fetchIncompleteOrders();
+                }
             } else {
-                message.error(res?.message || "Failed to delete incomplete order");
+                notification.error({
+                    title: "Delete Failed",
+                    description: res?.message || "Failed to delete incomplete order",
+                    placement: "topRight",
+                    duration: 5,
+                });
             }
         } catch (error) {
             console.error("Delete incomplete order error:", error);
-            message.error(error?.response?.data?.message || "An error occurred while deleting incomplete order");
+            notification.error({
+                title: "Delete Failed",
+                description: error?.response?.data?.message || "An error occurred while deleting incomplete order",
+                placement: "topRight",
+                duration: 5,
+            });
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        if (!selectedRowKeys.length) return;
+        try {
+            const res = await deleteData("/admin/incomplete-order/bulk-delete", {
+                data: { ids: selectedRowKeys },
+            });
+            if (res?.success) {
+                const deletedOnPage = orders.filter(
+                    (item) => selectedRowKeys.includes(item.id) && item.status !== "converted"
+                ).length;
+                setSelectedRowKeys([]);
+                notification.success({
+                    title: "Bulk Delete Completed",
+                    description: res?.message || "Selected incomplete orders deleted successfully!",
+                    placement: "topRight",
+                    duration: 4,
+                });
+                if (orders.length > 0 && deletedOnPage >= orders.length && pagination.current > 1) {
+                    setPagination((prev) => ({ ...prev, current: prev.current - 1 }));
+                } else {
+                    fetchIncompleteOrders();
+                }
+            } else {
+                notification.error({
+                    title: "Bulk Delete Failed",
+                    description: res?.message || "Failed to delete selected orders",
+                    placement: "topRight",
+                    duration: 5,
+                });
+            }
+        } catch (error) {
+            console.error("Bulk delete incomplete orders error:", error);
+            notification.error({
+                title: "Bulk Delete Failed",
+                description: error?.response?.data?.message || "An error occurred while deleting selected orders",
+                placement: "topRight",
+                duration: 5,
+            });
+        }
+    };
+
+    const handleBulkStatusUpdate = async (status) => {
+        if (!selectedRowKeys.length) return;
+        setBulkUpdating(true);
+        try {
+            const res = await patchData("/admin/incomplete-order/bulk-status-update", {
+                ids: selectedRowKeys,
+                status,
+            });
+            if (res?.success) {
+                setSelectedRowKeys([]);
+                notification.success({
+                    title: "Status Updated",
+                    description: res?.message || "Selected incomplete orders status updated successfully!",
+                    placement: "topRight",
+                    duration: 4,
+                });
+                fetchIncompleteOrders();
+            } else {
+                notification.error({
+                    title: "Status Update Failed",
+                    description: res?.message || "Failed to update status",
+                    placement: "topRight",
+                    duration: 5,
+                });
+            }
+        } catch (error) {
+            console.error("Bulk status update incomplete orders error:", error);
+            notification.error({
+                title: "Status Update Failed",
+                description: error?.response?.data?.message || "An error occurred while updating status",
+                placement: "topRight",
+                duration: 5,
+            });
+        } finally {
+            setBulkUpdating(false);
         }
     };
 
@@ -588,29 +694,33 @@ const IncompleteOrder = () => {
             fixed: "right",
             render: (_, record) => {
                 const isConverted = record.status === "converted";
+                const hasSelectedRows = selectedRowKeys.length > 0;
+                const actionDisabled = isConverted || hasSelectedRows;
+                const disabledHint = "Clear selection to use row actions";
 
                 return (
                     <Space size={0}>
                         {/* 1. Preview */}
-                        <Tooltip title="Preview">
+                        <Tooltip title={hasSelectedRows ? disabledHint : "Preview"}>
                             <Button
                                 type="text"
                                 size="small"
                                 icon={<EyeOutlined />}
                                 onClick={() => handleViewDetails(record)}
-                                style={{ color: "#1677ff" }}
+                                disabled={hasSelectedRows}
+                                style={{ color: hasSelectedRows ? "#d9d9d9" : "#1677ff" }}
                             />
                         </Tooltip>
 
                         {/* 2. Edit */}
-                        <Tooltip title={isConverted ? "Converted order cannot be edited" : "Edit"}>
+                        <Tooltip title={hasSelectedRows ? disabledHint : isConverted ? "Converted order cannot be edited" : "Edit"}>
                             <Button
                                 type="text"
                                 size="small"
                                 icon={<EditOutlined />}
                                 onClick={() => handleEdit(record)}
-                                disabled={isConverted}
-                                style={{ color: isConverted ? "#d9d9d9" : "#52c41a" }}
+                                disabled={actionDisabled}
+                                style={{ color: actionDisabled ? "#d9d9d9" : "#52c41a" }}
                             />
                         </Tooltip>
 
@@ -621,39 +731,43 @@ const IncompleteOrder = () => {
                             onConfirm={() => handleConvert(record)}
                             okText="Yes, Convert"
                             cancelText="Cancel"
-                            disabled={isConverted}
+                            disabled={actionDisabled}
                         >
-                            <Tooltip title={isConverted ? "Already Converted" : "Convert to Order"}>
+                            <Tooltip title={hasSelectedRows ? disabledHint : isConverted ? "Already Converted" : "Convert to Order"}>
                                 <Button
                                     type="text"
                                     size="small"
                                     icon={<RetweetOutlined />}
-                                    disabled={isConverted}
-                                    style={{ color: isConverted ? "#d9d9d9" : "#722ed1" }}
+                                    disabled={actionDisabled}
+                                    style={{ color: actionDisabled ? "#d9d9d9" : "#722ed1" }}
                                 />
                             </Tooltip>
                         </Popconfirm>
 
                         {/* 4. Delete */}
-                        <Popconfirm
-                            title="Delete Incomplete Order?"
-                            description="This incomplete order will be permanently deleted."
+                        <DeleteAlert
+                            variant="permanent"
+                            entity="Incomplete Order"
+                            itemName={record.customer_name || record.phone_number || record.request_key}
+                            details={[
+                                ...(record.phone_number ? [{ label: "Phone", value: record.phone_number }] : []),
+                                ...(record.request_key
+                                    ? [{ label: "Request Key", value: `${record.request_key.substring(0, 16)}...` }]
+                                    : []),
+                            ]}
+                            disabled={actionDisabled}
                             onConfirm={() => handleDelete(record.id)}
-                            okText="Delete"
-                            cancelText="Cancel"
-                            okButtonProps={{ danger: true }}
-                            disabled={isConverted}
                         >
-                            <Tooltip title={isConverted ? "Converted order cannot be deleted" : "Delete"}>
+                            <Tooltip title={hasSelectedRows ? disabledHint : isConverted ? "Converted order cannot be deleted" : "Delete"}>
                                 <Button
                                     type="text"
                                     size="small"
                                     danger
                                     icon={<DeleteOutlined />}
-                                    disabled={isConverted}
+                                    disabled={actionDisabled}
                                 />
                             </Tooltip>
-                        </Popconfirm>
+                        </DeleteAlert>
                     </Space>
                 );
             },
@@ -796,8 +910,81 @@ const IncompleteOrder = () => {
                     </Row>
                 </Card>
 
+                {/* Selected Rows Action Bar */}
+                {selectedRowKeys.length > 0 && (
+                    <Flex
+                        justify="space-between"
+                        align="center"
+                        wrap="wrap"
+                        gap={12}
+                        style={{
+                            marginBottom: 14,
+                            padding: "10px 14px",
+                            background: "#f0f5ff",
+                            border: "1px solid #adc6ff",
+                            borderRadius: 8,
+                        }}
+                    >
+                        <Flex align="center" gap={8}>
+                            <Tag color="blue" style={{ margin: 0, padding: "4px 10px", fontSize: 13, fontWeight: 600 }}>
+                                {selectedRowKeys.length} Selected
+                            </Tag>
+                            <Button size="small" type="link" onClick={() => setSelectedRowKeys([])}>
+                                Clear Selection
+                            </Button>
+                        </Flex>
+
+                        <Space size={8} wrap>
+                            <Dropdown
+                                disabled={bulkUpdating}
+                                menu={{
+                                    items: [
+                                        {
+                                            key: "pending",
+                                            label: "Pending",
+                                            icon: <ClockCircleOutlined style={{ color: "#fa8c16" }} />,
+                                        },
+                                        {
+                                            key: "on_hold",
+                                            label: "On Hold",
+                                            icon: <PauseCircleOutlined style={{ color: "#722ed1" }} />,
+                                        },
+                                        {
+                                            key: "cancelled",
+                                            label: "Cancelled",
+                                            icon: <CloseCircleOutlined style={{ color: "#ff4d4f" }} />,
+                                        },
+                                    ],
+                                    onClick: ({ key }) => handleBulkStatusUpdate(key),
+                                }}
+                                trigger={["click"]}
+                            >
+                                <Button loading={bulkUpdating}>
+                                    Status Update <DownOutlined />
+                                </Button>
+                            </Dropdown>
+
+                            <DeleteAlert
+                                variant="bulk"
+                                entity="Incomplete Orders"
+                                count={selectedRowKeys.length}
+                                warningNote="Converted orders in the selection will be skipped automatically."
+                                onConfirm={handleBulkDelete}
+                            >
+                                <Button danger type="primary" icon={<DeleteOutlined />} disabled={bulkUpdating}>
+                                    Bulk Delete
+                                </Button>
+                            </DeleteAlert>
+                        </Space>
+                    </Flex>
+                )}
+
                 {/* Incomplete Orders Table */}
                 <Table
+                    rowSelection={{
+                        selectedRowKeys,
+                        onChange: (newSelectedRowKeys) => setSelectedRowKeys(newSelectedRowKeys),
+                    }}
                     columns={columns}
                     dataSource={orders}
                     rowKey="id"

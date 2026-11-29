@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import PageLoader from "./components/common/PageLoader";
 import { ApiErrorProvider } from "./context/ApiErrorContext";
+import { DeleteAlertProvider } from "./context/DeleteAlertContext";
 import { authInitialized } from "./features/auth/authSlice";
 import { getMe } from "./features/auth/meThunk";
 import { fetchAllSettings } from "./features/setting/settingThunk";
@@ -58,9 +59,11 @@ function App() {
 
     return (
         <ApiErrorProvider>
-            <ErrorBoundary>
-                <AppRoutes />
-            </ErrorBoundary>
+            <DeleteAlertProvider>
+                <ErrorBoundary>
+                    <AppRoutes />
+                </ErrorBoundary>
+            </DeleteAlertProvider>
         </ApiErrorProvider>
     );
 }
