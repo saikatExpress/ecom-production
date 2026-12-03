@@ -1,9 +1,9 @@
 import { ArrowLeftOutlined, DollarOutlined, FileTextOutlined, MinusCircleOutlined, PhoneOutlined, PlusOutlined, SaveOutlined, SettingOutlined, ShoppingCartOutlined, UserOutlined } from "@ant-design/icons";
-import { Affix, Breadcrumb, Button, Card, Col, Divider, Flex, Form, Input, InputNumber, Row, Select, Tag, Tooltip, Typography, message } from "antd";
+import { Affix, Alert, Breadcrumb, Button, Card, Col, Divider, Flex, Form, Input, InputNumber, Row, Select, Tag, Tooltip, Typography, message } from "antd";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import useTitle from "../../hooks/useTitle";
-import { getDatas, postData } from "../../services/request";
+import { getData, getDatas, postData } from "../../services/request";
 import { handleFormErrors } from "../../utils/formUtils";
 
 const { Title, Text } = Typography;
@@ -42,9 +42,12 @@ const AddOrder = () => {
     useTitle("Add Order");
 
     // Variable
-    const navigate = useNavigate();
-    const [form] = Form.useForm();
-    const [submitting, setSubmitting] = useState(false);
+    const navigate                                      = useNavigate();
+    const location                                      = useLocation();
+    const [searchParams]                                = useSearchParams();
+    const [form]                                        = Form.useForm();
+    const [submitting, setSubmitting]                   = useState(false);
+    const [incompleteOrderData, setIncompleteOrderData] = useState(null);
 
     // Dropdown States
     const [districts, setDistricts]               = useState([]);
@@ -150,6 +153,137 @@ const AddOrder = () => {
         fetchDropdowns();
     }, [form]);
 
+    useEffect(() => {
+        const populateFromIncompleteOrder = (incOrder) => {
+            if (!incOrder) return;
+
+            setIncompleteOrderData(incOrder);
+
+            const initialProducts = {};
+            const searchQueries = new Map();
+
+            const mappedItems = (incOrder.details || []).map((d) => {
+                if (!initialProducts[d.product_id]) {
+                    initialProducts[d.product_id] = {
+                        id: d.product_id,
+                        name: d.product_name,
+                        sku: d.product_sku,
+                        image: d.product_img_path,
+                        sell_price: d.sell_price,
+                        offer_price: d.sell_price,
+                        variants: [],
+                    };
+                }
+
+                if (d.product_id && !searchQueries.has(d.product_id)) {
+                    const key = d.product_sku || d.product_name;
+                    if (key) searchQueries.set(d.product_id, key);
+                }
+
+                if (d.product_variant_id) {
+                    const exists = initialProducts[d.product_id].variants.some(
+                        (v) => v.id === d.product_variant_id
+                    );
+                    if (!exists) {
+                        const attrLabel =
+                            d.variant_name ||
+                            (d.variant_options && typeof d.variant_options === "object"
+                                ? Object.entries(d.variant_options)
+                                      .map(([k, v]) => `${k}: ${v}`)
+                                      .join(", ")
+                                : "");
+
+                        initialProducts[d.product_id].variants.push({
+                            id: d.product_variant_id,
+                            sku: d.variant_sku,
+                            sell_price: d.sell_price,
+                            offer_price: d.sell_price,
+                            attributes: attrLabel ? [{ attribute_value_name: attrLabel }] : [],
+                        });
+                    }
+                }
+
+                return {
+                    product_id: d.product_id,
+                    product_variant_id: d.product_variant_id ?? undefined,
+                    quantity: Number(d.quantity) || 1,
+                };
+            });
+
+            setFetchedProducts((prev) => ({ ...prev, ...initialProducts }));
+
+            form.setFieldsValue({
+                customer_name: incOrder.customer_name || "",
+                phone_number: incOrder.phone_number || "",
+                shipping_address: incOrder.shipping_address || "",
+                ...(incOrder.customer_type_id ? { customer_type_id: incOrder.customer_type_id } : {}),
+                ...(incOrder.order_source_id ? { order_source_id: incOrder.order_source_id } : {}),
+                ...(incOrder.delivery_gateway_id ? { delivery_gateway_id: incOrder.delivery_gateway_id } : {}),
+                ...(incOrder.payment_gateway_id ? { payment_gateway_id: incOrder.payment_gateway_id } : {}),
+                delivery_charge:
+                    incOrder.delivery_charge !== undefined && incOrder.delivery_charge !== null
+                        ? Number(incOrder.delivery_charge)
+                        : 0,
+                items: mappedItems.length > 0 ? mappedItems : [{}],
+            });
+
+            if (searchQueries.size > 0) {
+                Promise.allSettled(
+                    Array.from(searchQueries.entries()).map(([productId, searchKey]) =>
+                        getDatas("/admin/product/search", { search_key: searchKey }).then((res) => ({
+                            productId,
+                            res,
+                        }))
+                    )
+                ).then((results) => {
+                    const enriched = {};
+                    results.forEach((entry) => {
+                        if (entry.status !== "fulfilled") return;
+                        const { productId, res } = entry.value;
+                        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+                        const matched = list.find((p) => Number(p.id) === Number(productId));
+                        if (matched) {
+                            const fallbackVariants = initialProducts[productId]?.variants || [];
+                            const liveVariants = Array.isArray(matched.variants) ? matched.variants : [];
+                            const mergedVariants = [...liveVariants];
+
+                            fallbackVariants.forEach((fv) => {
+                                if (!mergedVariants.some((lv) => Number(lv.id) === Number(fv.id))) {
+                                    mergedVariants.push(fv);
+                                }
+                            });
+
+                            enriched[matched.id] = {
+                                ...matched,
+                                variants: mergedVariants,
+                            };
+                        }
+                    });
+                    if (Object.keys(enriched).length > 0) {
+                        setFetchedProducts((prev) => ({ ...prev, ...enriched }));
+                    }
+                });
+            }
+        };
+
+        const stateOrder = location.state?.incompleteOrder;
+        if (stateOrder) {
+            populateFromIncompleteOrder(stateOrder);
+            return;
+        }
+
+        const incompleteOrderId = searchParams.get("incomplete_order_id");
+        if (incompleteOrderId) {
+            getData(`/admin/incomplete-order/${incompleteOrderId}`)
+                .then((res) => {
+                    if (res?.success && res?.data) {
+                        populateFromIncompleteOrder(res.data);
+                    }
+                })
+                .catch((err) => console.error("Failed to fetch incomplete order:", err));
+        }
+    }, [location.state, searchParams, form]);
+
     const handleProductSearch = (value) => {
         if (searchTimeout) clearTimeout(searchTimeout);
 
@@ -189,6 +323,13 @@ const AddOrder = () => {
         try {
             const payload = {
                 ...values,
+                ...(incompleteOrderData
+                    ? {
+                          is_incomplete: 1,
+                          ...(incompleteOrderData.id ? { incomplete_order_id: incompleteOrderData.id } : {}),
+                      }
+                    : {}),
+                ...(incompleteOrderData?.utm_source ? { utm_source: incompleteOrderData.utm_source } : {}),
                 idempotency_key: generateUUID(),
             };
 
@@ -319,6 +460,16 @@ const AddOrder = () => {
                         </Flex>
                     </div>
                 </Affix>
+
+                {incompleteOrderData && (
+                    <Alert
+                        type="info"
+                        showIcon
+                        title={`Converting Incomplete Order #${incompleteOrderData.id}`}
+                        description={`Pre-filled details for ${incompleteOrderData.customer_name || incompleteOrderData.phone_number}. Review the items and gateway settings, then click Save Order.`}
+                        style={{ marginBottom: 20, borderRadius: 10 }}
+                    />
+                )}
 
                 <Row gutter={[20, 0]}>
                     <Col xs={24} lg={12}>
@@ -538,7 +689,9 @@ const AddOrder = () => {
                                                                                 </div>
                                                                                 <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 1 }}>
                                                                                     {p.category?.name || 'Uncategorized'}
-                                                                                    <span style={{ color: '#1677ff', fontWeight: 600, marginLeft: 6 }}>৳{p.sell_price}</span>
+                                                                                    <span style={{ color: '#1677ff', fontWeight: 600, marginLeft: 6 }}>
+                                                                                        ৳{Number(p.offer_price) > 0 ? p.offer_price : p.sell_price}
+                                                                                    </span>
                                                                                 </div>
                                                                             </div>
                                                                         </Flex>
@@ -569,10 +722,13 @@ const AddOrder = () => {
                                                                     >
                                                                         <Select placeholder="Select Variant" disabled={!selectedProductId || variants.length === 0} allowClear>
                                                                             {variants.map(v => {
-                                                                                const attrs = v.attributes.map(a => a.attribute_value_name).join(', ');
+                                                                                const attrs = (v.attributes || []).map(a => a.attribute_value_name).filter(Boolean).join(', ');
                                                                                 return (
                                                                                     <Select.Option key={v.id} value={v.id}>
-                                                                                        {attrs || v.sku} (Stock: {v.current_stock})
+                                                                                        {attrs || v.sku}
+                                                                                        {v.current_stock !== undefined && v.current_stock !== null
+                                                                                            ? ` (Stock: ${v.current_stock})`
+                                                                                            : ''}
                                                                                     </Select.Option>
                                                                                 );
                                                                             })}
@@ -687,11 +843,18 @@ const AddOrder = () => {
                                         if (item && item.product_id && item.quantity) {
                                             const product = fetchedProducts[item.product_id];
                                             if (product) {
-                                                let price = Number(product.sell_price);
+                                                let price = Number(product.offer_price) > 0
+                                                    ? Number(product.offer_price)
+                                                    : Number(product.sell_price || 0);
                                                 if (item.product_variant_id) {
                                                     const variant = product.variants?.find(v => v.id === item.product_variant_id);
-                                                    if (variant && variant.sell_price) {
-                                                        price = Number(variant.sell_price);
+                                                    if (variant) {
+                                                        const variantPrice = Number(variant.offer_price) > 0
+                                                            ? Number(variant.offer_price)
+                                                            : Number(variant.sell_price || 0);
+                                                        if (variantPrice) {
+                                                            price = variantPrice;
+                                                        }
                                                     }
                                                 }
                                                 subtotal += price * Number(item.quantity);

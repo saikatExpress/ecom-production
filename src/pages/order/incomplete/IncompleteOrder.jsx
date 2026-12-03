@@ -1,10 +1,11 @@
 import { CalendarOutlined, CheckCircleOutlined, ClearOutlined, ClockCircleOutlined, CloseCircleOutlined, DeleteOutlined, DownOutlined, EditOutlined, EnvironmentOutlined, EyeOutlined, FilterOutlined, GlobalOutlined, PauseCircleOutlined, PhoneOutlined, ReloadOutlined, RetweetOutlined, SearchOutlined, ShoppingCartOutlined, WhatsAppOutlined } from "@ant-design/icons";
-import { Badge, Breadcrumb, Button, Card, Col, DatePicker, Descriptions, Divider, Dropdown, Flex, Form, Input, Modal, Popconfirm, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography, message, notification } from "antd";
+import { Badge, Breadcrumb, Button, Card, Col, DatePicker, Descriptions, Divider, Dropdown, Flex, Form, Input, Modal, Row, Select, Space, Table, Tabs, Tag, Tooltip, Typography, message, notification } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DeleteAlert from "../../../components/common/DeleteAlert";
 import useTitle from "../../../hooks/useTitle";
-import { deleteData, getDatas, patchData, postData, putData } from "../../../services/request";
+import { deleteData, getDatas, patchData, putData } from "../../../services/request";
 
 const { Title, Text } = Typography;
 
@@ -18,6 +19,7 @@ const statusConfig = {
 const IncompleteOrder = () => {
     // Hook
     useTitle("Incomplete Orders");
+    const navigate = useNavigate();
 
     // Data States
     const [orders, setOrders]   = useState([]);
@@ -266,19 +268,10 @@ const IncompleteOrder = () => {
         }
     };
 
-    const handleConvert = async (record) => {
-        try {
-            const res = await postData(`/admin/incomplete-order/${record.id}/convert`);
-            if (res?.success) {
-                message.success(res?.message || "Incomplete order converted successfully!");
-                fetchIncompleteOrders();
-            } else {
-                message.error(res?.message || "Failed to convert order");
-            }
-        } catch (error) {
-            console.error("Convert incomplete order error:", error);
-            message.error(error?.response?.data?.message || "An error occurred while converting order");
-        }
+    const handleConvert = (record) => {
+        navigate("/add/order", {
+            state: { incompleteOrder: record },
+        });
     };
 
     const handleDelete = async (id) => {
@@ -725,24 +718,16 @@ const IncompleteOrder = () => {
                         </Tooltip>
 
                         {/* 3. Convert */}
-                        <Popconfirm
-                            title="Convert to Order"
-                            description="Are you sure you want to convert this incomplete order to a regular order?"
-                            onConfirm={() => handleConvert(record)}
-                            okText="Yes, Convert"
-                            cancelText="Cancel"
-                            disabled={actionDisabled}
-                        >
-                            <Tooltip title={hasSelectedRows ? disabledHint : isConverted ? "Already Converted" : "Convert to Order"}>
-                                <Button
-                                    type="text"
-                                    size="small"
-                                    icon={<RetweetOutlined />}
-                                    disabled={actionDisabled}
-                                    style={{ color: actionDisabled ? "#d9d9d9" : "#722ed1" }}
-                                />
-                            </Tooltip>
-                        </Popconfirm>
+                        <Tooltip title={hasSelectedRows ? disabledHint : isConverted ? "Already Converted" : "Convert to Order"}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<RetweetOutlined />}
+                                onClick={() => handleConvert(record)}
+                                disabled={actionDisabled}
+                                style={{ color: actionDisabled ? "#d9d9d9" : "#722ed1" }}
+                            />
+                        </Tooltip>
 
                         {/* 4. Delete */}
                         <DeleteAlert
