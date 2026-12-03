@@ -11,7 +11,7 @@ import { normalizeSettingOptions } from "../../utils/settingUtils";
 
 const { Title, Text } = Typography;
 
-const GROUP_NAME = "header & footer";
+const GROUP_NAME = "header-footer";
 
 const SectionHeader = ({ icon, title, subtitle }) => (
     <Flex align="center" gap={12}>
