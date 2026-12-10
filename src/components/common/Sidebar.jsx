@@ -1,4 +1,4 @@
-import { ApiOutlined, AppstoreOutlined, BranchesOutlined, ClockCircleOutlined, ControlOutlined, CreditCardOutlined, DashboardOutlined, DropboxOutlined, EnvironmentOutlined, InfoCircleOutlined, LayoutOutlined, PictureOutlined, PlusCircleOutlined, ProductOutlined, ProfileOutlined, RobotOutlined, RocketOutlined, SafetyOutlined, SendOutlined, SettingOutlined, ShoppingCartOutlined, SlidersOutlined, StopOutlined, TagsOutlined, TeamOutlined, ThunderboltOutlined, TruckOutlined, UnorderedListOutlined, UserOutlined, WarningOutlined } from "@ant-design/icons";
+import { ApiOutlined, AppstoreOutlined, BookOutlined, BranchesOutlined, ClockCircleOutlined, ControlOutlined, CreditCardOutlined, DashboardOutlined, DropboxOutlined, EnvironmentOutlined, InfoCircleOutlined, LayoutOutlined, PictureOutlined, PlusCircleOutlined, ProductOutlined, ProfileOutlined, RobotOutlined, RocketOutlined, SafetyOutlined, SendOutlined, SettingOutlined, ShoppingCartOutlined, SlidersOutlined, StopOutlined, TagsOutlined, TeamOutlined, ThunderboltOutlined, TruckOutlined, UnorderedListOutlined, UserOutlined, WarningOutlined } from "@ant-design/icons";
 
 import { Drawer, Menu } from "antd";
 import { useEffect, useState } from "react";
@@ -100,6 +100,25 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }) {
                     icon      : <SlidersOutlined />,
                     label     : t("Attribute Values"),
                     permission: "attribute_value_read"
+                }
+            ]
+        },
+        {
+            key: "product-catalog-menu",
+            icon: <BookOutlined />,
+            label: t("Product Catalog"),
+            children: [
+                {
+                    key       : "product-catalog",
+                    icon      : <UnorderedListOutlined />,
+                    label     : t("All Catalogs"),
+                    permission: "catalog_read"
+                },
+                {
+                    key       : "catalog-type",
+                    icon      : <AppstoreOutlined />,
+                    label     : t("Catalog Type"),
+                    permission: "catalog_type_read"
                 }
             ]
         },
