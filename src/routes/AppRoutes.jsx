@@ -83,6 +83,7 @@ import AddBrand from "../pages/products/brand/AddBrand";
 import Brand from "../pages/products/brand/Brand";
 import BrandTrash from "../pages/products/brand/BrandTrash";
 import EditBrand from "../pages/products/brand/EditBrand";
+import CatalogType from "../pages/products/catalog-type/CatalogType";
 import AddCategory from "../pages/products/category/AddCategory";
 import Category from "../pages/products/category/Category";
 import CategoryTrash from "../pages/products/category/CategoryTrash";
@@ -326,6 +327,13 @@ export default function AppRoutes() {
                             </PermissionRoute>
                         } />
                         {/* Product Menu */}
+
+                        {/* Product Catalog Menu */}
+                        <Route path="/catalog-type" element={
+                            <PermissionRoute permission="catalog_type_read">
+                                <CatalogType />
+                            </PermissionRoute>
+                        } />
 
                         {/* Order Menu */}
                         <Route path="/orders" element={
