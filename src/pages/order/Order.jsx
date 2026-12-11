@@ -1465,6 +1465,7 @@ const Order = () => {
                 open={previewOpen} 
                 onClose={() => setPreviewOpen(false)} 
                 orderId={previewId} 
+                onUpdated={() => fetchOrders(filters, pagination.current_page, pagination.per_page)}
             />
 
             <Modal

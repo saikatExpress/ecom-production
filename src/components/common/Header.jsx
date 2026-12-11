@@ -545,6 +545,7 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
                 open={Boolean(previewOrderId)}
                 onClose={() => setPreviewOrderId(null)}
                 orderId={previewOrderId}
+                onUpdated={fetchLatestOrders}
             />
         </header>
     );
