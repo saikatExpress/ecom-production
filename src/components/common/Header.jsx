@@ -1,6 +1,6 @@
-import { BellOutlined, ClearOutlined, ClockCircleOutlined, FullscreenExitOutlined, FullscreenOutlined, GlobalOutlined, LogoutOutlined, MenuOutlined, MessageOutlined, MoonOutlined, PhoneOutlined, ProfileOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ShoppingCartOutlined, SunOutlined, UserOutlined } from "@ant-design/icons";
+import { BellOutlined, CheckOutlined, ClearOutlined, ClockCircleOutlined, FullscreenExitOutlined, FullscreenOutlined, GlobalOutlined, LogoutOutlined, MenuOutlined, MessageOutlined, MoonOutlined, PhoneOutlined, ProfileOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ShoppingCartOutlined, SunOutlined, UserOutlined } from "@ant-design/icons";
 import { Avatar, Badge, Button, Dropdown, Empty, Flex, Input, List, message, Modal, Space, Spin, Tag, Tooltip, Typography } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -53,6 +53,22 @@ const formatRelativeTime = (value) => {
     });
 };
 
+const getReadOrdersStorageKey = (userId) =>
+    userId ? `read_order_notifications_${userId}` : "read_order_notifications";
+
+const loadReadOrderIds = (key) => {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed)
+            ? parsed.map(Number).filter((id) => !Number.isNaN(id))
+            : [];
+    } catch {
+        return [];
+    }
+};
+
 export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
     const { t, i18n } = useTranslation();
     const { user } = useSelector((state) => state.auth);
@@ -70,6 +86,58 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
     const [notifLoading, setNotifLoading]       = useState(false);
     const [notifOpen, setNotifOpen]             = useState(false);
     const [previewOrderId, setPreviewOrderId]   = useState(null);
+
+    const readStorageKey = getReadOrdersStorageKey(user?.id);
+    const [readOrderIds, setReadOrderIds] = useState(() => loadReadOrderIds(readStorageKey));
+
+    useEffect(() => {
+        setReadOrderIds(loadReadOrderIds(readStorageKey));
+    }, [readStorageKey]);
+
+    const markOrderAsRead = useCallback(
+        (orderId) => {
+            const id = Number(orderId);
+            if (Number.isNaN(id)) return;
+
+            setReadOrderIds((prev) => {
+                if (prev.includes(id)) return prev;
+                const next = [...prev, id].slice(-100);
+                try {
+                    localStorage.setItem(readStorageKey, JSON.stringify(next));
+                } catch {
+                    // ignore storage quota errors
+                }
+                return next;
+            });
+        },
+        [readStorageKey]
+    );
+
+    const markAllAsRead = useCallback(
+        (e) => {
+            e?.stopPropagation?.();
+            const currentIds = latestOrders
+                .map((o) => Number(o.id))
+                .filter((id) => !Number.isNaN(id));
+            if (currentIds.length === 0) return;
+
+            setReadOrderIds((prev) => {
+                const next = Array.from(new Set([...prev, ...currentIds])).slice(-100);
+                try {
+                    localStorage.setItem(readStorageKey, JSON.stringify(next));
+                } catch {
+                    // ignore storage quota errors
+                }
+                return next;
+            });
+        },
+        [latestOrders, readStorageKey]
+    );
+
+    const unreadCount = useMemo(
+        () => latestOrders.filter((order) => !readOrderIds.includes(Number(order.id))).length,
+        [latestOrders, readOrderIds]
+    );
 
     const fetchLatestOrders = useCallback(async () => {
         setNotifLoading(true);
@@ -177,6 +245,7 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
     ];
 
     const handleNotificationItemClick = (order) => {
+        markOrderAsRead(order.id);
         setNotifOpen(false);
         if (hasPermission("order_read")) {
             setPreviewOrderId(order.id);
@@ -197,22 +266,38 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
                     <Text strong style={{ fontSize: 15 }}>
                         {t("Notifications")}
                     </Text>
-                    <Tag color="blue" style={{ margin: 0, borderRadius: 10, fontWeight: 600 }}>
-                        {latestOrders.length} Latest
+                    <Tag
+                        color={unreadCount > 0 ? "blue" : "default"}
+                        style={{ margin: 0, borderRadius: 10, fontWeight: 600 }}
+                    >
+                        {unreadCount} Unread
                     </Tag>
                 </Space>
-                <Tooltip title="Refresh">
-                    <Button
-                        type="text"
-                        size="small"
-                        shape="circle"
-                        icon={<ReloadOutlined spin={notifLoading} />}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            fetchLatestOrders();
-                        }}
-                    />
-                </Tooltip>
+                <Space size={4}>
+                    {unreadCount > 0 && (
+                        <Button
+                            type="link"
+                            size="small"
+                            icon={<CheckOutlined />}
+                            onClick={markAllAsRead}
+                            style={{ padding: "0 4px", fontSize: 12 }}
+                        >
+                            Mark all read
+                        </Button>
+                    )}
+                    <Tooltip title="Refresh">
+                        <Button
+                            type="text"
+                            size="small"
+                            shape="circle"
+                            icon={<ReloadOutlined spin={notifLoading} />}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                fetchLatestOrders();
+                            }}
+                        />
+                    </Tooltip>
+                </Space>
             </div>
 
             <div className="notification-list-body">
@@ -234,11 +319,12 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
                         const extraItems = details.length - 1;
                         const timestamp = order.created_at || order.order_date;
                         const sourceColor = order.order_source?.color_code || "#1677ff";
+                        const isRead = readOrderIds.includes(Number(order.id));
 
                         return (
                             <div
                                 key={order.id}
-                                className="notification-item"
+                                className={`notification-item ${isRead ? "read" : "unread"}`}
                                 onClick={() => handleNotificationItemClick(order)}
                             >
                                 <Flex gap={12} align="flex-start">
@@ -263,7 +349,8 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <Flex justify="space-between" align="center" gap={8}>
                                             <Space size={6} style={{ minWidth: 0 }}>
-                                                <Text strong ellipsis style={{ fontSize: 13, maxWidth: 145 }}>
+                                                {!isRead && <span className="notification-unread-dot" />}
+                                                <Text strong={!isRead} ellipsis style={{ fontSize: 13, maxWidth: 135 }}>
                                                     {order.customer_name}
                                                 </Text>
                                                 {order.invoice_number && (
@@ -466,7 +553,7 @@ export default function Header({ isDarkMode, setIsDarkMode, setSidebarOpen }) {
                         trigger={['click']}
                         placement="bottomRight"
                     >
-                        <Badge count={latestOrders.length} size="small" offset={[-6, 6]} style={{ cursor: 'pointer' }}>
+                        <Badge count={unreadCount} size="small" offset={[-6, 6]} style={{ cursor: 'pointer' }}>
                             <Button
                                 type="text"
                                 shape="circle"
