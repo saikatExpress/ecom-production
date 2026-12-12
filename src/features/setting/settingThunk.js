@@ -5,9 +5,20 @@ export const fetchAllSettings = createAsyncThunk(
     "setting/fetchAll",
     async (_, thunkAPI) => {
         try {
-            // Calling without group_name to fetch all settings
-            const response = await getDatas("/admin/setting");
-            return response;
+            const authState = thunkAPI.getState()?.auth;
+            const isAuthenticated = Boolean(authState?.isAuthenticated);
+            const permissions = Array.isArray(authState?.permissions) ? authState.permissions : [];
+            const canReadAdminSettings = isAuthenticated && permissions.includes("setting_read");
+            const endpoint = canReadAdminSettings ? "/admin/setting" : "/settings";
+
+            try {
+                return await getDatas(endpoint);
+            } catch (primaryError) {
+                if (canReadAdminSettings) {
+                    return await getDatas("/settings");
+                }
+                throw primaryError;
+            }
         } catch (error) {
             return thunkAPI.rejectWithValue(
                 error.response?.data ?? {

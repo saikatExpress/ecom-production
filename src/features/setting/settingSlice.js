@@ -5,6 +5,7 @@ const initialState = {
     data: {}, // Flat key-value pairs (e.g. data.site_name)
     raw: {},  // Raw grouped data from API
     loading: false,
+    loaded: false,
     error: null,
 };
 
@@ -25,6 +26,7 @@ const settingSlice = createSlice({
             })
             .addCase(fetchAllSettings.fulfilled, (state, action) => {
                 state.loading = false;
+                state.loaded = true;
                 if (action.payload?.success && action.payload?.data) {
                     state.raw = action.payload.data;
                     
@@ -43,6 +45,7 @@ const settingSlice = createSlice({
             })
             .addCase(fetchAllSettings.rejected, (state, action) => {
                 state.loading = false;
+                state.loaded = true;
                 state.error = action.payload?.message || "Failed to fetch settings";
             });
     },
