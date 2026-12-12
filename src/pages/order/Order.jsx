@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import CourierHistory from "../../components/order/CourierHistory";
 import OrderHistory from "../../components/order/OrderHistory";
 import OrderPreview from "../../components/order/OrderPreview";
+import UtmSourceBadge from "../../components/order/UtmSourceBadge";
 import usePermissions from "../../hooks/usePermissions";
 import useTitle from "../../hooks/useTitle";
 import { deleteData, getDatas, patchData, postData, putData } from "../../services/request";
@@ -702,7 +703,7 @@ const Order = () => {
                                     {extraCount > 0 && <Text type="secondary" style={{ fontSize: 11, marginLeft: 4 }}>+{extraCount}</Text>}
                                 </div>
                             )}
-                            <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 <Text type="secondary" style={{ fontSize: 11 }}>
                                     <CalendarOutlined style={{ marginRight: 4 }} />
                                     {new Date(record.order_date).toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
@@ -722,6 +723,7 @@ const Order = () => {
                                         {record.order_source.name}
                                     </span>
                                 )}
+                                <UtmSourceBadge utmSource={record.utm_source} />
                             </div>
                         </div>
                     </Flex>
